@@ -1,17 +1,19 @@
 {
-  "name": "app",
+  "name": "twilio-whatsapp-business-calling-bridge",
   "version": "0.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "simulate": "node --env-file-if-exists=.env.local scripts/simulate.mjs"
   },
   "dependencies": {
     "next": "16.4.6",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "twilio": "^6.3.1"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",

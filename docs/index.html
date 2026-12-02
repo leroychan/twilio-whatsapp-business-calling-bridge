@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WhatsApp Business Calling bridge · Twilio</title>
+<meta name="description" content="Seller-to-buyer WhatsApp Business Calling with Twilio Programmable Voice: requirements, setup steps, architecture and call flow.">
+<link rel="icon" href="twilio-logo.svg">
+<style>
+  :root{--red:#F22F46;--red50:#FFF1F1;--red100:#FFD6DC;--blue:#1866EE;--blue600:#1953B9;--blue50:#E4F7FF;--ink:#000D25;--text:#282A48;--muted:#676E88;--n50:#F3F4F7;--n100:#DDE0E6;--wa:#128C4B;--wa50:#E7F8EE;--amber50:#FFF8E6;--amber:#8A5A00}
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","Source Sans Pro",system-ui,sans-serif;color:var(--text);background:#fff;line-height:1.6}
+  a{color:var(--blue)} a:hover{color:var(--blue600)}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--n50);padding:.1em .4em;border-radius:4px;color:var(--ink)}
+  pre{background:var(--ink);color:#e6edf3;padding:16px 18px;border-radius:12px;overflow-x:auto;font-size:14px;line-height:1.5}
+  pre code{background:none;color:inherit;padding:0}
+  header.top{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--n100)}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+  .bar{display:flex;align-items:center;gap:20px;height:64px}
+  .bar img{height:30px}
+  .bar nav{display:flex;gap:18px;margin-left:auto;font-size:15px;font-weight:600}
+  .bar nav a{color:var(--text);text-decoration:none} .bar nav a:hover{color:var(--blue)}
+  .btn{display:inline-block;background:var(--blue);color:#fff!important;text-decoration:none;font-weight:700;padding:10px 18px;border-radius:8px}
+  .btn:hover{background:var(--blue600)}
+  .btn.ghost{background:#fff;color:var(--ink)!important;border:1px solid var(--n100)}
+  .hero{padding:72px 0 40px;background:linear-gradient(180deg,var(--n50),#fff)}
+  .eyebrow{color:var(--red);font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:13px}
+  h1{font-size:46px;line-height:1.1;color:var(--ink);margin:10px 0 16px;letter-spacing:-.02em}
+  .lead{font-size:20px;max-width:760px;color:var(--text)}
+  .cta{display:flex;gap:12px;margin-top:26px;flex-wrap:wrap}
+  section{padding:56px 0;border-top:1px solid var(--n100)}
+  h2{font-size:30px;color:var(--ink);margin:0 0 8px;letter-spacing:-.01em}
+  h3{color:var(--ink);margin:0 0 6px;font-size:19px}
+  .sub{color:var(--muted);margin:0 0 28px;font-size:17px;max-width:780px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .card{border:1px solid var(--n100);border-radius:14px;padding:22px;background:#fff}
+  .resp-tw{background:var(--red50);border:2px solid var(--red)}
+  .resp-app{background:var(--blue50);border:2px solid var(--blue)}
+  .resp-tw h3{color:var(--red)} .resp-app h3{color:var(--blue)}
+  .card ul{margin:8px 0 0;padding-left:20px} .card li{margin:4px 0}
+  .figure{border:1px solid var(--n100);border-radius:16px;overflow:hidden;background:#fff}
+  .figure img{display:block;width:100%;height:auto}
+  .figure figcaption{padding:12px 16px;font-size:14px;color:var(--muted);border-top:1px solid var(--n100);background:var(--n50)}
+  .req{display:flex;gap:14px;align-items:flex-start}
+  .req .ic{flex:none;width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;background:var(--ink)}
+  .warn{background:var(--amber50);border:1px solid #f3d58a;border-radius:12px;padding:14px 18px;color:var(--amber);font-size:15px}
+  .warn b{color:#5c3c00}
+  ol.steps{list-style:none;counter-reset:s;padding:0;margin:0}
+  ol.steps>li{counter-increment:s;position:relative;padding:0 0 28px 64px;border-left:2px solid var(--n100);margin-left:20px}
+  ol.steps>li:last-child{border-left-color:transparent}
+  ol.steps>li:before{content:counter(s);position:absolute;left:-21px;top:-4px;width:40px;height:40px;border-radius:50%;background:var(--blue);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:17px}
+  ol.steps>li.tw:before{background:var(--red)} ol.steps>li.meta:before{background:var(--wa)}
+  .where{display:inline-block;font-size:12.5px;font-weight:700;border-radius:6px;padding:2px 8px;margin-bottom:6px}
+  .where.tw{background:var(--red50);color:#B20E22} .where.app{background:var(--blue50);color:var(--blue600)} .where.meta{background:var(--wa50);color:var(--wa)}
+  table{width:100%;border-collapse:collapse;font-size:15px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--n100);vertical-align:top}
+  th{color:var(--muted);font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.04em}
+  footer{padding:36px 0;color:var(--muted);font-size:14px;border-top:1px solid var(--n100)}
+  @media (max-width:860px){.grid2,.grid3{grid-template-columns:1fr}h1{font-size:34px}.bar nav{display:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap bar">
+  <img src="twilio-logo.svg" alt="Twilio">
+  <nav><a href="#responsibilities">Who does what</a><a href="#requirements">Requirements</a><a href="#architecture">Architecture</a><a href="#flow">Call flow</a><a href="#setup">Setup</a></nav>
+  <a class="btn" href="https://github.com/leroychan/twilio-whatsapp-business-calling-bridge">View on GitHub</a>
+</div></header>
+
+<div class="hero"><div class="wrap">
+  <div class="eyebrow">Twilio Programmable Voice · WhatsApp Business Calling</div>
+  <h1>Connect sellers and buyers over WhatsApp calls, with no voice infrastructure of your own</h1>
+  <p class="lead">A seller calls your WhatsApp Business number and enters an order extension. Your app finds the buyer, and Twilio calls the buyer from the <b>same number</b> and bridges both WhatsApp calls. You only host webhooks: <b>no SIP server, no media servers, no conference</b>.</p>
+  <div class="cta"><a class="btn" href="#setup">Set it up</a><a class="btn ghost" href="https://github.com/leroychan/twilio-whatsapp-business-calling-bridge">Source code</a></div>
+</div></div>
+
+<section id="responsibilities"><div class="wrap">
+  <h2>Who does what</h2>
+  <p class="sub">It's the same split as a typical virtual-number (number masking) setup: the voice provider handles the calls, and your backend handles the routing.</p>
+  <div class="grid2">
+    <div class="card resp-tw"><h3>Twilio: all voice infrastructure</h3><ul>
+      <li>Answers the seller's WhatsApp call on your business number</li>
+      <li>Plays your prompt and collects the extension (DTMF)</li>
+      <li>Keeps the seller's call up and calls the buyer from the <b>same</b> business number</li>
+      <li>Bridges both WhatsApp calls; all audio and media stay in Twilio</li>
+      <li>Sends call-progress and outcome webhooks: answered, no-answer, declined, failed, hang-up</li>
+      <li>Sends the WhatsApp call-permission template and relays the buyer's answer</li>
+    </ul></div>
+    <div class="card resp-app"><h3>Your App / Your Webhook: routing only</h3><ul>
+      <li>Hosts a few HTTPS webhooks and validates <code>X-Twilio-Signature</code></li>
+      <li>Replies with TwiML: which prompt to play and <b>whom to call</b></li>
+      <li>Maps <i>seller number + extension → order → buyer</i>, your only business logic</li>
+      <li>Stores order bindings and each buyer's call permission</li>
+      <li>Records the outcome of each call against the order</li>
+    </ul></div>
+  </div>
+</div></section>
+
+<section id="requirements"><div class="wrap">
+  <h2>What you need before you start</h2>
+  <p class="sub">Most of these are account-level prerequisites from Meta and Twilio. Sort them out first, because some take time.</p>
+  <div class="grid2">
+    <div class="card req"><div class="ic">1</div><div><h3>Twilio account + WhatsApp sender</h3>A WhatsApp Business sender registered on Twilio (WhatsApp messaging must already work). The Account SID and Auth Token go in <code>.env.local</code>.</div></div>
+    <div class="card req"><div class="ic">2</div><div><h3>Meta Business verification</h3>The WhatsApp Business Account must be <b>business-verified</b> with a messaging limit of <b>at least 2,000 business-initiated conversations / 24 h</b>. Without this, Twilio won't save the sender's voice configuration.</div></div>
+    <div class="card req"><div class="ic">3</div><div><h3>A supported country for the business number</h3>Business-initiated (outbound) calls are <b>not available</b> for business numbers in the US, Canada, Egypt, Nigeria, Türkiye or Vietnam. Buyers can be in any WhatsApp Cloud API country.</div></div>
+    <div class="card req"><div class="ic">4</div><div><h3>An approved call-permission template</h3>A <code>twilio/call-to-action</code> Content template whose only button is <code>VOICE_CALL_REQUEST</code>, <b>submitted to and approved by WhatsApp</b> (category UTILITY).</div></div>
+    <div class="card req"><div class="ic">5</div><div><h3>A public HTTPS URL for your webhooks</h3>A deployed app, or for a demo, <code>ngrok http 3000</code>. Node.js 20+ to run this sample (Next.js).</div></div>
+    <div class="card req"><div class="ic">6</div><div><h3>Two WhatsApp users for testing</h3>A seller phone and a buyer phone with WhatsApp. Calls are <b>WhatsApp ↔ WhatsApp only</b>: they can't be bridged to regular phone numbers.</div></div>
+  </div>
+  <p class="warn" style="margin-top:20px"><b>Meta call-permission limits:</b> at most 1 permission request per buyer per 24 h and 2 per 7 days. Temporary permission lasts 7 days and allows up to 5 calls per 24 h. 4 consecutive missed calls revoke it.</p>
+</div></section>
+
+<section id="architecture"><div class="wrap">
+  <h2>Solution architecture</h2>
+  <p class="sub">Twilio sits between WhatsApp and your app. Everything that touches audio is on the Twilio side; your app exchanges only HTTPS webhooks, TwiML and REST calls.</p>
+  <figure class="figure"><img src="images/architecture.png" alt="Solution architecture: WhatsApp users, Meta, Twilio voice infrastructure and Your App webhooks"><figcaption>Red = Twilio's responsibility · Blue = Your App's responsibility · Green = WhatsApp users and Meta</figcaption></figure>
+</div></section>
+
+<section id="flow"><div class="wrap">
+  <h2>Call flow: who does what at each step</h2>
+  <p class="sub">Every red step is done by Twilio, and every blue step by your webhook. Steps 11–13 are the "tell the vendor whom to call" part: your webhook answers with <code>&lt;Dial&gt;&lt;WhatsApp&gt;</code>, or redirects the live call later with the REST API.</p>
+  <figure class="figure"><img src="images/flow.png" alt="Swimlane call flow across Seller, Buyer, Twilio and Your App"><figcaption>No <code>&lt;Conference&gt;</code> is needed: the seller's call is the parent leg, and <code>&lt;Dial&gt;</code> creates and bridges the buyer leg.</figcaption></figure>
+</div></section>
+
+<section id="setup"><div class="wrap">
+  <h2>Setup steps</h2>
+  <p class="sub">The dashboard's <b>Get started</b> and <b>Setup</b> tabs walk you through the same steps. Each step turns green when it's done, and the Setup tab checks your Twilio configuration (read-only).</p>
+  <ol class="steps">
+    <li class="meta"><span class="where meta">Meta Business Manager</span><h3>Verify the business and enable calling</h3>Complete Business Verification and reach the 2,000/day messaging limit. Use a sender in a country where business-initiated calling is supported.</li>
+    <li class="app"><span class="where app">Your machine</span><h3>Run the app</h3>
+<pre><code>git clone https://github.com/leroychan/twilio-whatsapp-business-calling-bridge.git
+cd twilio-whatsapp-business-calling-bridge
+npm install
+cp .env.example .env.local   # set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, WHATSAPP_BUSINESS_NUMBER
+ngrok http 3000              # put the https URL in PUBLIC_BASE_URL
+npm run dev                  # open http://localhost:3000</code></pre></li>
+    <li class="tw"><span class="where tw">Twilio Console → Voice → TwiML Apps</span><h3>Create a TwiML App for this demo</h3>A WhatsApp sender can't take a webhook URL directly; it's connected to a TwiML App, which holds the voice webhooks. Create a new, dedicated app and set:
+      <table style="margin-top:10px"><tr><th>Field</th><th>Value</th></tr>
+        <tr><td>Voice <b>Request URL</b> (POST)</td><td><code>{PUBLIC_BASE_URL}/api/twilio/voice</code></td></tr>
+        <tr><td>Voice <b>Status Callback URL</b> (POST)</td><td><code>{PUBLIC_BASE_URL}/api/twilio/call-status?leg=seller</code></td></tr></table></li>
+    <li class="tw"><span class="where tw">Twilio Console → Messaging → Senders → WhatsApp senders</span><h3>Connect the sender</h3>
+      <table><tr><th>Field</th><th>Value</th></tr>
+        <tr><td>Voice Endpoint Configuration → <b>Connect to a TwiML Application</b></td><td>The app from step 3</td></tr>
+        <tr><td>Messaging <b>Webhook URL for incoming messages</b> (POST)</td><td><code>{PUBLIC_BASE_URL}/api/twilio/messaging</code></td></tr></table>
+      <p class="warn" style="margin-top:12px"><b>Using a Messaging Service?</b> If the sender belongs to one (e.g. "Default Conversations Service") that handles inbound messages itself, Twilio <b>ignores the sender's webhook</b>, and the buyer's Allow reply never reaches your app. In <i>Messaging → Services → that service → Integration</i>, choose <b>Send a webhook</b> with the URL above, or tick <b>Defer to sender's webhook</b>.</p></li>
+    <li class="tw"><span class="where tw">Twilio Console → Content Template Builder</span><h3>Create the call-permission template and get it approved</h3>Create a <code>twilio/call-to-action</code> template whose <b>only</b> action is <code>VOICE_CALL_REQUEST</code>. Put its <code>HX…</code> SID in <code>CALL_PERMISSION_CONTENT_SID</code>, then <b>submit it for WhatsApp approval</b> (UTILITY), either from the dashboard or with <code>POST /v1/Content/{HX}/ApprovalRequests/whatsapp</code>. Wait for <b>approved</b>.</li>
+    <li class="app"><span class="where app">Dashboard → Orders</span><h3>Add an order and get the buyer's permission</h3>Add an order with an extension, the seller's WhatsApp number and the buyer's WhatsApp number. Click <b>Request permission</b>; the buyer taps <b>Allow</b> in WhatsApp.</li>
+    <li class="meta"><span class="where meta">Seller's phone</span><h3>Make the test call</h3>From the seller's WhatsApp, call the business number and enter the extension followed by <code>#</code>. The buyer's WhatsApp rings from the business number. Watch the <b>Live demo</b> tab: calls on the left, raw webhooks on the right.</li>
+  </ol>
+  <p style="margin-top:8px">No phones handy? <code>npm run simulate -- connected</code> replays a full call against your local app (also <code>no-answer</code>, <code>declined</code>, <code>wrong-extension</code>, <code>seller-hangup</code>).</p>
+</div></section>
+
+<section id="webhooks"><div class="wrap">
+  <h2>Webhooks your app exposes</h2>
+  <p class="sub">You configure only the first two and <code>/messaging</code> in the Console. The rest are set automatically inside the TwiML the app returns.</p>
+  <table>
+    <tr><th>Endpoint</th><th>Called by Twilio when…</th><th>Your app replies with</th></tr>
+    <tr><td><code>/api/twilio/voice</code></td><td>The seller's WhatsApp call arrives</td><td><code>&lt;Gather&gt;</code> + your prompt</td></tr>
+    <tr><td><code>/api/twilio/extension</code></td><td>The seller has entered the extension</td><td><code>&lt;Dial callerId="whatsapp:+biz"&gt;&lt;WhatsApp&gt;+buyer&lt;/WhatsApp&gt;&lt;/Dial&gt;</code>, or a reprompt</td></tr>
+    <tr><td><code>/api/twilio/whisper</code></td><td>The buyer answers, before the bridge</td><td><code>&lt;Say&gt;</code> the order context (buyer only)</td></tr>
+    <tr><td><code>/api/twilio/call-status</code></td><td>Buyer leg ringing / answered / completed; seller call ended</td><td><code>204</code> (record progress)</td></tr>
+    <tr><td><code>/api/twilio/dial-complete</code></td><td>The buyer leg ends</td><td>The outcome (<code>DialCallStatus</code>, <code>DialBridged</code>) plus optional retry TwiML</td></tr>
+    <tr><td><code>/api/twilio/messaging</code></td><td>The buyer answers the permission request</td><td><code>&lt;Response/&gt;</code> (store granted / rejected)</td></tr>
+  </table>
+</div></section>
+
+<footer><div class="wrap">Sample code for demonstration. Docs: <a href="https://www.twilio.com/docs/voice/whatsapp-business-calling">WhatsApp Business Calling</a> · <a href="https://www.twilio.com/docs/voice/twiml/whatsapp">TwiML &lt;WhatsApp&gt;</a></div></footer>
+</body>
+</html>
