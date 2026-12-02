@@ -1,170 +1,299 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>WhatsApp Business Calling bridge · Twilio</title>
-<meta name="description" content="Seller-to-buyer WhatsApp Business Calling with Twilio Programmable Voice: requirements, setup steps, architecture and call flow.">
+<meta name="description" content="A complete, working demo of seller-to-buyer WhatsApp Business Calling on Twilio Programmable Voice, with setup guide, architecture and call flow.">
 <link rel="icon" href="twilio-logo.svg">
-<style>
-  :root{--red:#F22F46;--red50:#FFF1F1;--red100:#FFD6DC;--blue:#1866EE;--blue600:#1953B9;--blue50:#E4F7FF;--ink:#000D25;--text:#282A48;--muted:#676E88;--n50:#F3F4F7;--n100:#DDE0E6;--wa:#128C4B;--wa50:#E7F8EE;--amber50:#FFF8E6;--amber:#8A5A00}
+<script>
+  // Language before first paint: ?lang= wins, then the saved choice, then English.
+  (function () {
+    var q = new URLSearchParams(location.search).get("lang");
+    var l = q || localStorage.getItem("wa-guide.lang") || "en";
+    l = l === "zh" ? "zh" : "en";
+    document.documentElement.setAttribute("data-lang", l);
+    document.documentElement.lang = l === "zh" ? "zh-CN" : "en";
+  })();
+</script>
+<style>  :root{--red:#F22F46;--red50:#FFF1F1;--red100:#FFD6DC;--blue:#1866EE;--blue600:#1953B9;--blue50:#E4F7FF;--ink:#000D25;--text:#282A48;--muted:#676E88;--n50:#F3F4F7;--n100:#DDE0E6;--wa:#128C4B;--wa50:#E7F8EE;--amber50:#FFF8E6;--amber:#8A5A00}
+  html[data-lang="en"] [data-l="zh"], html[data-lang="zh"] [data-l="en"]{display:none!important}
   *{box-sizing:border-box}
-  html{scroll-behavior:smooth}
-  body{margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","Source Sans Pro",system-ui,sans-serif;color:var(--text);background:#fff;line-height:1.6}
+  html{scroll-behavior:smooth;scroll-padding-top:72px}
+  body{margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Source Sans Pro",system-ui,sans-serif;color:var(--text);background:#fff;line-height:1.6}
   a{color:var(--blue)} a:hover{color:var(--blue600)}
   code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--n50);padding:.1em .4em;border-radius:4px;color:var(--ink)}
-  pre{background:var(--ink);color:#e6edf3;padding:16px 18px;border-radius:12px;overflow-x:auto;font-size:14px;line-height:1.5}
+  pre{background:var(--ink);color:#e6edf3;padding:16px 18px;border-radius:12px;overflow-x:auto;font-size:14px;line-height:1.55;margin:10px 0}
   pre code{background:none;color:inherit;padding:0}
-  header.top{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--n100)}
+  header.top{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.96);backdrop-filter:blur(6px);border-bottom:1px solid var(--n100)}
   .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
-  .bar{display:flex;align-items:center;gap:20px;height:64px}
+  .bar{display:flex;align-items:center;gap:18px;height:64px}
   .bar img{height:30px}
   .bar nav{display:flex;gap:18px;margin-left:auto;font-size:15px;font-weight:600}
   .bar nav a{color:var(--text);text-decoration:none} .bar nav a:hover{color:var(--blue)}
-  .btn{display:inline-block;background:var(--blue);color:#fff!important;text-decoration:none;font-weight:700;padding:10px 18px;border-radius:8px}
+  .lang{display:flex;border:1px solid var(--n100);border-radius:8px;overflow:hidden}
+  .lang button{border:0;background:#fff;padding:7px 12px;font:inherit;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer}
+  html[data-lang="en"] .lang [data-set="en"], html[data-lang="zh"] .lang [data-set="zh"]{background:var(--ink);color:#fff}
+  .btn{display:inline-block;background:var(--blue);color:#fff!important;text-decoration:none;font-weight:700;padding:10px 18px;border-radius:8px;white-space:nowrap}
   .btn:hover{background:var(--blue600)}
-  .btn.ghost{background:#fff;color:var(--ink)!important;border:1px solid var(--n100)}
-  .hero{padding:72px 0 40px;background:linear-gradient(180deg,var(--n50),#fff)}
+  .btn.big{padding:14px 24px;font-size:17px}
+  .btn.light{background:#fff;color:var(--ink)!important;margin-top:14px} .btn.light:hover{background:var(--n50)}
+  .hero{padding:60px 0 56px;background:linear-gradient(180deg,var(--n50),#fff)}
   .eyebrow{color:var(--red);font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:13px}
-  h1{font-size:46px;line-height:1.1;color:var(--ink);margin:10px 0 16px;letter-spacing:-.02em}
-  .lead{font-size:20px;max-width:760px;color:var(--text)}
-  .cta{display:flex;gap:12px;margin-top:26px;flex-wrap:wrap}
-  section{padding:56px 0;border-top:1px solid var(--n100)}
-  h2{font-size:30px;color:var(--ink);margin:0 0 8px;letter-spacing:-.01em}
-  h3{color:var(--ink);margin:0 0 6px;font-size:19px}
-  .sub{color:var(--muted);margin:0 0 28px;font-size:17px;max-width:780px}
-  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
-  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-  .card{border:1px solid var(--n100);border-radius:14px;padding:22px;background:#fff}
-  .resp-tw{background:var(--red50);border:2px solid var(--red)}
-  .resp-app{background:var(--blue50);border:2px solid var(--blue)}
+  h1{font-size:44px;line-height:1.12;color:var(--ink);margin:10px 0 16px;letter-spacing:-.02em}
+  .lead{font-size:19px;max-width:800px}
+  .repo-callout{margin-top:34px;border:3px solid var(--blue);border-radius:20px;background:#fff;padding:28px;box-shadow:0 10px 30px rgba(24,102,238,.12)}
+  .rc-head{display:flex;gap:18px;align-items:flex-start}
+  .rc-icon{font-size:40px;line-height:1;flex:none}
+  .repo-callout h2{font-size:28px;margin:0 0 6px;color:var(--ink)}
+  .repo-callout p{margin:0;font-size:17px}
+  .rc-grid{display:grid;grid-template-columns:1fr 1.2fr;gap:26px;margin-top:22px}
+  .rc-grid h4{margin:0 0 6px;font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .checks{list-style:none;padding:0;margin:0}
+  .checks li{padding:4px 0 4px 28px;position:relative}
+  .checks li:before{content:"✓";position:absolute;left:4px;color:var(--wa);font-weight:900}
+  .cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
+  .parts{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:24px}
+  .part{display:block;text-decoration:none;border-radius:16px;padding:20px 22px;color:var(--ink)!important;border:2px solid var(--n100);background:#fff;transition:transform .15s,box-shadow .15s}
+  .part:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,13,37,.08)}
+  .part b{display:block;font-size:21px;margin:6px 0 4px} .part small{font-size:15px;color:var(--muted)}
+  .pn{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.08em;border-radius:6px;padding:3px 9px;color:#fff}
+  .part.p1 .pn,.part-band.p1 .pn{background:var(--ink)} .part.p2 .pn{background:var(--blue)}
+  .part.p1{border-color:var(--ink)} .part.p2{border-color:var(--blue)}
+  .part-band{padding:54px 0 46px;color:#fff}
+  .part-band.p1{background:var(--ink)} .part-band.p2{background:var(--blue)}
+  .part-band h2{color:#fff;font-size:38px;margin:12px 0 6px;letter-spacing:-.01em}
+  .part-band p{font-size:18px;opacity:.9;max-width:820px;margin:0}
+  .part-band.p2 .pn{background:#fff;color:var(--blue)} .part-band.p1 .pn{background:#fff;color:var(--ink)}
+  section{padding:50px 0;border-top:1px solid var(--n100)}
+  .part-band + section{border-top:0}
+  .kicker{font-weight:800;color:var(--muted);font-size:14px;letter-spacing:.06em}
+  section h2{font-size:28px;color:var(--ink);margin:2px 0 8px;letter-spacing:-.01em}
+  h3{color:var(--ink);margin:0 0 6px;font-size:18px}
+  .sub{color:var(--muted);margin:0 0 24px;font-size:17px;max-width:800px} .sub.wide{max-width:none;color:var(--text)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .card{border:1px solid var(--n100);border-radius:14px;padding:20px;background:#fff}
+  .card p{margin:0}
+  .resp-tw{background:var(--red50);border:2px solid var(--red)} .resp-app{background:var(--blue50);border:2px solid var(--blue)}
   .resp-tw h3{color:var(--red)} .resp-app h3{color:var(--blue)}
   .card ul{margin:8px 0 0;padding-left:20px} .card li{margin:4px 0}
-  .figure{border:1px solid var(--n100);border-radius:16px;overflow:hidden;background:#fff}
+  .figure{border:1px solid var(--n100);border-radius:16px;overflow:hidden;background:#fff;margin:0}
   .figure img{display:block;width:100%;height:auto}
   .figure figcaption{padding:12px 16px;font-size:14px;color:var(--muted);border-top:1px solid var(--n100);background:var(--n50)}
   .req{display:flex;gap:14px;align-items:flex-start}
   .req .ic{flex:none;width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;background:var(--ink)}
-  .warn{background:var(--amber50);border:1px solid #f3d58a;border-radius:12px;padding:14px 18px;color:var(--amber);font-size:15px}
+  .warn{background:var(--amber50);border:1px solid #f3d58a;border-radius:12px;padding:12px 16px;color:var(--amber);font-size:15px;margin:16px 0 0}
   .warn b{color:#5c3c00}
   ol.steps{list-style:none;counter-reset:s;padding:0;margin:0}
-  ol.steps>li{counter-increment:s;position:relative;padding:0 0 28px 64px;border-left:2px solid var(--n100);margin-left:20px}
+  ol.steps>li{counter-increment:s;position:relative;padding:0 0 30px 56px;border-left:2px solid var(--n100);margin-left:20px}
   ol.steps>li:last-child{border-left-color:transparent}
   ol.steps>li:before{content:counter(s);position:absolute;left:-21px;top:-4px;width:40px;height:40px;border-radius:50%;background:var(--blue);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:17px}
   ol.steps>li.tw:before{background:var(--red)} ol.steps>li.meta:before{background:var(--wa)}
+  ol.steps p{margin:6px 0}
   .where{display:inline-block;font-size:12.5px;font-weight:700;border-radius:6px;padding:2px 8px;margin-bottom:6px}
   .where.tw{background:var(--red50);color:#B20E22} .where.app{background:var(--blue50);color:var(--blue600)} .where.meta{background:var(--wa50);color:var(--wa)}
-  table{width:100%;border-collapse:collapse;font-size:15px}
+  table{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}
   th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--n100);vertical-align:top}
   th{color:var(--muted);font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.04em}
   footer{padding:36px 0;color:var(--muted);font-size:14px;border-top:1px solid var(--n100)}
-  @media (max-width:860px){.grid2,.grid3{grid-template-columns:1fr}h1{font-size:34px}.bar nav{display:none}}
+  @media (max-width:860px){.grid2,.rc-grid,.parts{grid-template-columns:1fr}h1{font-size:32px}.bar nav{display:none}.part-band h2{font-size:30px}}
 </style>
 </head>
 <body>
 <header class="top"><div class="wrap bar">
   <img src="twilio-logo.svg" alt="Twilio">
-  <nav><a href="#responsibilities">Who does what</a><a href="#requirements">Requirements</a><a href="#architecture">Architecture</a><a href="#flow">Call flow</a><a href="#setup">Setup</a></nav>
-  <a class="btn" href="https://github.com/leroychan/twilio-whatsapp-business-calling-bridge">View on GitHub</a>
+  <nav>
+    <a href="#part1"><span data-l="en">Part 1 · The solution</span><span data-l="zh">第一部分 · 解决方案</span></a>
+    <a href="#part2"><span data-l="en">Part 2 · Set up the demo</span><span data-l="zh">第二部分 · 搭建演示</span></a>
+  </nav>
+  <div class="lang" role="group" aria-label="Language">
+    <button data-set="en">English</button><button data-set="zh">简体中文</button>
+  </div>
+  <a class="btn" href="https://github.com/leroychan/twilio-whatsapp-business-calling-bridge"><span data-l="en">GitHub repo</span><span data-l="zh">GitHub 仓库</span></a>
 </div></header>
 
 <div class="hero"><div class="wrap">
-  <div class="eyebrow">Twilio Programmable Voice · WhatsApp Business Calling</div>
-  <h1>Connect sellers and buyers over WhatsApp calls, with no voice infrastructure of your own</h1>
-  <p class="lead">A seller calls your WhatsApp Business number and enters an order extension. Your app finds the buyer, and Twilio calls the buyer from the <b>same number</b> and bridges both WhatsApp calls. You only host webhooks: <b>no SIP server, no media servers, no conference</b>.</p>
-  <div class="cta"><a class="btn" href="#setup">Set it up</a><a class="btn ghost" href="https://github.com/leroychan/twilio-whatsapp-business-calling-bridge">Source code</a></div>
+  <div class="eyebrow"><span data-l="en">Twilio Programmable Voice · WhatsApp Business Calling</span><span data-l="zh">Twilio 可编程语音 · WhatsApp Business 通话</span></div>
+  <h1 data-l="en">Connect sellers and buyers over WhatsApp calls, with no voice infrastructure of your own</h1><h1 data-l="zh">通过 WhatsApp 通话连接卖家与买家，无需自建任何语音基础设施</h1>
+  <p class="lead" data-l="en">A seller calls your WhatsApp Business number and enters an order extension. Your app finds the buyer, and Twilio calls the buyer from the <b>same number</b> and bridges both WhatsApp calls. You only host webhooks: <b>no SIP server, no media servers, no conference</b>.</p><p class="lead" data-l="zh">卖家拨打你的 WhatsApp Business 号码并输入订单分机号；你的应用找到对应买家，Twilio 使用<b>同一个号码</b>呼叫买家并桥接双方的 WhatsApp 通话。你只需托管 Webhook：<b>无需 SIP 服务器、无需媒体服务器、无需会议</b>。</p>
+
+  <div class="repo-callout">
+    <div class="rc-head">
+      <div class="rc-icon">📦</div>
+      <div>
+        <h2 data-l="en">A complete, working demo is in the GitHub repo</h2><h2 data-l="zh">GitHub 仓库中提供了完整、可运行的演示</h2>
+        <p data-l="en">This isn't just documentation. The repo contains the <b>entire working application</b>: every webhook, the routing logic, a live dashboard and a call simulator. This page explains how the solution works (<b>Part 1</b>), then teaches you, step by step, how to set up and run that working copy yourself (<b>Part 2</b>).</p><p data-l="zh">这不仅仅是一份文档。仓库中包含<b>完整的可运行应用</b>：所有 Webhook、路由逻辑、实时控制台和通话模拟器。本页先讲解方案原理（<b>第一部分</b>），再一步步教你如何搭建并运行这个可用的副本（<b>第二部分</b>）。</p>
+      </div>
+    </div>
+    <div class="rc-grid">
+      <div>
+        <h4 data-l="en">What's included</h4><h4 data-l="zh">包含内容</h4>
+        <ul class="checks">
+          <div data-l="en"><li>Next.js app with all Twilio webhooks (TwiML)</li><li>Order lookup: seller + extension → buyer</li><li>Live dashboard: calls and raw webhooks, in English / 中文</li><li>Setup guide with a read-only check of your Twilio config</li><li>Call simulator: try the full flow without phones</li></div><div data-l="zh"><li>包含全部 Twilio Webhook（TwiML）的 Next.js 应用</li><li>订单查找：卖家 + 分机号 → 买家</li><li>实时控制台：通话记录与原始 Webhook，支持中 / 英文</li><li>配置指南，并可只读检查你的 Twilio 配置</li><li>通话模拟器：无需手机即可体验完整流程</li></div>
+        </ul>
+      </div>
+      <div>
+        <h4 data-l="en">Get the working copy</h4><h4 data-l="zh">获取可运行副本</h4>
+        <pre><code>git clone https://github.com/leroychan/twilio-whatsapp-business-calling-bridge.git
+cd twilio-whatsapp-business-calling-bridge
+npm install
+cp .env.example .env.local
+npm run dev        # → http://localhost:3000</code></pre>
+        <div class="cta">
+          <a class="btn big" href="https://github.com/leroychan/twilio-whatsapp-business-calling-bridge"><span data-l="en">Open the repo on GitHub →</span><span data-l="zh">在 GitHub 上打开仓库 →</span></a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="parts">
+    <a class="part p1" href="#part1"><span class="pn"><span data-l="en">PART 1</span><span data-l="zh">第一部分</span></span><b data-l="en">Understand the solution</b><b data-l="zh">了解解决方案</b><small data-l="en">Who does what, architecture, call flow and webhooks. About a 5-minute read.</small><small data-l="zh">各方职责、架构、通话流程与 Webhook。约 5 分钟阅读。</small></a>
+    <a class="part p2" href="#part2"><span class="pn"><span data-l="en">PART 2</span><span data-l="zh">第二部分</span></span><b data-l="en">Set up the working demo</b><b data-l="zh">搭建可运行的演示</b><small data-l="en">Requirements and step-by-step setup of the repo, through to your first real WhatsApp call.</small><small data-l="zh">前置条件与仓库的分步搭建，直到完成第一通真实的 WhatsApp 通话。</small></a>
+  </div>
+</div></div>
+
+<!-- ============================ PART 1 ============================ -->
+<div id="part1" class="part-band p1"><div class="wrap">
+  <span class="pn"><span data-l="en">PART 1</span><span data-l="zh">第一部分</span></span>
+  <h2 data-l="en">Understand the solution</h2><h2 data-l="zh">了解解决方案</h2>
+  <p data-l="en">How WhatsApp Business Calling works on Twilio, and exactly which parts are Twilio's job and which are yours.</p><p data-l="zh">WhatsApp Business 通话在 Twilio 上如何运作，以及哪些由 Twilio 负责、哪些由你负责。</p>
 </div></div>
 
 <section id="responsibilities"><div class="wrap">
-  <h2>Who does what</h2>
-  <p class="sub">It's the same split as a typical virtual-number (number masking) setup: the voice provider handles the calls, and your backend handles the routing.</p>
+  <div class="kicker">1.1</div><h2 data-l="en">Who does what</h2><h2 data-l="zh">各方职责</h2>
+  <p class="sub" data-l="en">It's the same split as a typical virtual-number (number masking) setup: the voice provider handles the calls, and your backend handles the routing.</p><p class="sub" data-l="zh">与常见的虚拟号码（号码隐私保护）方案相同：语音服务商负责通话，你的后端负责路由。</p>
   <div class="grid2">
-    <div class="card resp-tw"><h3>Twilio: all voice infrastructure</h3><ul>
-      <li>Answers the seller's WhatsApp call on your business number</li>
-      <li>Plays your prompt and collects the extension (DTMF)</li>
-      <li>Keeps the seller's call up and calls the buyer from the <b>same</b> business number</li>
-      <li>Bridges both WhatsApp calls; all audio and media stay in Twilio</li>
-      <li>Sends call-progress and outcome webhooks: answered, no-answer, declined, failed, hang-up</li>
-      <li>Sends the WhatsApp call-permission template and relays the buyer's answer</li>
-    </ul></div>
-    <div class="card resp-app"><h3>Your App / Your Webhook: routing only</h3><ul>
-      <li>Hosts a few HTTPS webhooks and validates <code>X-Twilio-Signature</code></li>
-      <li>Replies with TwiML: which prompt to play and <b>whom to call</b></li>
-      <li>Maps <i>seller number + extension → order → buyer</i>, your only business logic</li>
-      <li>Stores order bindings and each buyer's call permission</li>
-      <li>Records the outcome of each call against the order</li>
-    </ul></div>
+    <div class="card resp-tw"><h3 data-l="en">Twilio: all voice infrastructure</h3><h3 data-l="zh">Twilio：全部语音基础设施</h3>
+      <div data-l="en"><ul><li>Answers the seller's WhatsApp call on your business number</li><li>Plays your prompt and collects the extension (DTMF)</li><li>Keeps the seller's call up and calls the buyer from the <b>same</b> business number</li><li>Bridges both WhatsApp calls; all audio and media stay in Twilio</li><li>Sends call-progress and outcome webhooks: answered, no-answer, declined, failed, hang-up</li><li>Sends the WhatsApp call-permission template and relays the buyer's answer</li></ul></div><div data-l="zh"><ul><li>在你的企业号码上接听卖家的 WhatsApp 来电</li><li>播放你的提示音并收集分机号（按键）</li><li>保持卖家通话，并用<b>同一个</b>企业号码呼叫买家</li><li>桥接双方 WhatsApp 通话，所有音频与媒体都在 Twilio 内处理</li><li>发送通话进度与结果 Webhook：已接听、无人接听、拒接、失败、挂断</li><li>发送 WhatsApp 通话授权模板，并转发买家的回复</li></ul></div></div>
+    <div class="card resp-app"><h3 data-l="en">Your App / Your Webhook: routing only</h3><h3 data-l="zh">你的应用 / 你的 Webhook：只负责路由</h3>
+      <div data-l="en"><ul><li>Hosts a few HTTPS webhooks and validates <code>X-Twilio-Signature</code></li><li>Replies with TwiML: which prompt to play and <b>whom to call</b></li><li>Maps <i>seller number + extension → order → buyer</i>, your only business logic</li><li>Stores order bindings and each buyer's call permission</li><li>Records the outcome of each call against the order</li></ul></div><div data-l="zh"><ul><li>托管少量 HTTPS Webhook，并校验 <code>X-Twilio-Signature</code></li><li>返回 TwiML：播放什么提示音、<b>呼叫谁</b></li><li>将<i>卖家号码 + 分机号 → 订单 → 买家</i>，这是你唯一的业务逻辑</li><li>保存订单绑定关系和每位买家的通话授权</li><li>将每通电话的结果记录到对应订单</li></ul></div></div>
   </div>
 </div></section>
 
-<section id="requirements"><div class="wrap">
-  <h2>What you need before you start</h2>
-  <p class="sub">Most of these are account-level prerequisites from Meta and Twilio. Sort them out first, because some take time.</p>
-  <div class="grid2">
-    <div class="card req"><div class="ic">1</div><div><h3>Twilio account + WhatsApp sender</h3>A WhatsApp Business sender registered on Twilio (WhatsApp messaging must already work). The Account SID and Auth Token go in <code>.env.local</code>.</div></div>
-    <div class="card req"><div class="ic">2</div><div><h3>Meta Business verification</h3>The WhatsApp Business Account must be <b>business-verified</b> with a messaging limit of <b>at least 2,000 business-initiated conversations / 24 h</b>. Without this, Twilio won't save the sender's voice configuration.</div></div>
-    <div class="card req"><div class="ic">3</div><div><h3>A supported country for the business number</h3>Business-initiated (outbound) calls are <b>not available</b> for business numbers in the US, Canada, Egypt, Nigeria, Türkiye or Vietnam. Buyers can be in any WhatsApp Cloud API country.</div></div>
-    <div class="card req"><div class="ic">4</div><div><h3>An approved call-permission template</h3>A <code>twilio/call-to-action</code> Content template whose only button is <code>VOICE_CALL_REQUEST</code>, <b>submitted to and approved by WhatsApp</b> (category UTILITY).</div></div>
-    <div class="card req"><div class="ic">5</div><div><h3>A public HTTPS URL for your webhooks</h3>A deployed app, or for a demo, <code>ngrok http 3000</code>. Node.js 20+ to run this sample (Next.js).</div></div>
-    <div class="card req"><div class="ic">6</div><div><h3>Two WhatsApp users for testing</h3>A seller phone and a buyer phone with WhatsApp. Calls are <b>WhatsApp ↔ WhatsApp only</b>: they can't be bridged to regular phone numbers.</div></div>
-  </div>
-  <p class="warn" style="margin-top:20px"><b>Meta call-permission limits:</b> at most 1 permission request per buyer per 24 h and 2 per 7 days. Temporary permission lasts 7 days and allows up to 5 calls per 24 h. 4 consecutive missed calls revoke it.</p>
+<section><div class="wrap">
+  <div class="kicker">1.2</div><h2 data-l="en">Do you need a conference? No.</h2><h2 data-l="zh">需要使用会议（Conference）吗？不需要。</h2>
+  <p class="sub wide" data-l="en">The seller's inbound call is the parent leg. <code>&lt;Dial callerId=&quot;whatsapp:+business&quot;&gt;&lt;WhatsApp&gt;+buyer&lt;/WhatsApp&gt;&lt;/Dial&gt;</code> creates the buyer leg from the same number, keeps the seller hearing ringback, bridges on answer, and reports the outcome through the <code>&lt;Dial action&gt;</code> callback. If the buyer doesn't answer, the seller's call is still up, so you can simply dial again. You'd only need <code>&lt;Conference&gt;</code> to add a third party (for example an agent) mid-call, do warm transfers, or hold one party independently.</p><p class="sub wide" data-l="zh">卖家的来电是父通话段。<code>&lt;Dial callerId=&quot;whatsapp:+business&quot;&gt;&lt;WhatsApp&gt;+buyer&lt;/WhatsApp&gt;&lt;/Dial&gt;</code> 会用同一号码创建买家通话段，让卖家持续听到回铃音，接听后自动桥接，并通过 <code>&lt;Dial action&gt;</code> 回调上报结果。买家未接听时，卖家通话仍保持，可直接重拨。只有在需要通话中加入第三方（如客服）、热转接或单独保持某一方时，才需要 <code>&lt;Conference&gt;</code>。</p>
 </div></section>
 
 <section id="architecture"><div class="wrap">
-  <h2>Solution architecture</h2>
-  <p class="sub">Twilio sits between WhatsApp and your app. Everything that touches audio is on the Twilio side; your app exchanges only HTTPS webhooks, TwiML and REST calls.</p>
-  <figure class="figure"><img src="images/architecture.png" alt="Solution architecture: WhatsApp users, Meta, Twilio voice infrastructure and Your App webhooks"><figcaption>Red = Twilio's responsibility · Blue = Your App's responsibility · Green = WhatsApp users and Meta</figcaption></figure>
+  <div class="kicker">1.3</div><h2 data-l="en">Solution architecture</h2><h2 data-l="zh">解决方案架构</h2>
+  <p class="sub" data-l="en">Twilio sits between WhatsApp and your app. Everything that touches audio is on the Twilio side; your app exchanges only HTTPS webhooks, TwiML and REST calls.</p><p class="sub" data-l="zh">Twilio 位于 WhatsApp 与你的应用之间。所有涉及音频的处理都在 Twilio 一侧；你的应用只交换 HTTPS Webhook、TwiML 和 REST 调用。</p>
+  <figure class="figure">
+    <img data-l="en" src="images/architecture.png" alt="Solution architecture">
+    <img data-l="zh" src="images/architecture-zh.png" alt="解决方案架构">
+    <figcaption><span data-l="en">Red = Twilio's responsibility · Blue = Your App's responsibility · Green = WhatsApp users and Meta</span><span data-l="zh">红色 = Twilio 负责 · 蓝色 = 你的应用负责 · 绿色 = WhatsApp 用户与 Meta</span></figcaption>
+  </figure>
 </div></section>
 
 <section id="flow"><div class="wrap">
-  <h2>Call flow: who does what at each step</h2>
-  <p class="sub">Every red step is done by Twilio, and every blue step by your webhook. Steps 11–13 are the "tell the vendor whom to call" part: your webhook answers with <code>&lt;Dial&gt;&lt;WhatsApp&gt;</code>, or redirects the live call later with the REST API.</p>
-  <figure class="figure"><img src="images/flow.png" alt="Swimlane call flow across Seller, Buyer, Twilio and Your App"><figcaption>No <code>&lt;Conference&gt;</code> is needed: the seller's call is the parent leg, and <code>&lt;Dial&gt;</code> creates and bridges the buyer leg.</figcaption></figure>
-</div></section>
-
-<section id="setup"><div class="wrap">
-  <h2>Setup steps</h2>
-  <p class="sub">The dashboard's <b>Get started</b> and <b>Setup</b> tabs walk you through the same steps. Each step turns green when it's done, and the Setup tab checks your Twilio configuration (read-only).</p>
-  <ol class="steps">
-    <li class="meta"><span class="where meta">Meta Business Manager</span><h3>Verify the business and enable calling</h3>Complete Business Verification and reach the 2,000/day messaging limit. Use a sender in a country where business-initiated calling is supported.</li>
-    <li class="app"><span class="where app">Your machine</span><h3>Run the app</h3>
-<pre><code>git clone https://github.com/leroychan/twilio-whatsapp-business-calling-bridge.git
-cd twilio-whatsapp-business-calling-bridge
-npm install
-cp .env.example .env.local   # set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, WHATSAPP_BUSINESS_NUMBER
-ngrok http 3000              # put the https URL in PUBLIC_BASE_URL
-npm run dev                  # open http://localhost:3000</code></pre></li>
-    <li class="tw"><span class="where tw">Twilio Console → Voice → TwiML Apps</span><h3>Create a TwiML App for this demo</h3>A WhatsApp sender can't take a webhook URL directly; it's connected to a TwiML App, which holds the voice webhooks. Create a new, dedicated app and set:
-      <table style="margin-top:10px"><tr><th>Field</th><th>Value</th></tr>
-        <tr><td>Voice <b>Request URL</b> (POST)</td><td><code>{PUBLIC_BASE_URL}/api/twilio/voice</code></td></tr>
-        <tr><td>Voice <b>Status Callback URL</b> (POST)</td><td><code>{PUBLIC_BASE_URL}/api/twilio/call-status?leg=seller</code></td></tr></table></li>
-    <li class="tw"><span class="where tw">Twilio Console → Messaging → Senders → WhatsApp senders</span><h3>Connect the sender</h3>
-      <table><tr><th>Field</th><th>Value</th></tr>
-        <tr><td>Voice Endpoint Configuration → <b>Connect to a TwiML Application</b></td><td>The app from step 3</td></tr>
-        <tr><td>Messaging <b>Webhook URL for incoming messages</b> (POST)</td><td><code>{PUBLIC_BASE_URL}/api/twilio/messaging</code></td></tr></table>
-      <p class="warn" style="margin-top:12px"><b>Using a Messaging Service?</b> If the sender belongs to one (e.g. "Default Conversations Service") that handles inbound messages itself, Twilio <b>ignores the sender's webhook</b>, and the buyer's Allow reply never reaches your app. In <i>Messaging → Services → that service → Integration</i>, choose <b>Send a webhook</b> with the URL above, or tick <b>Defer to sender's webhook</b>.</p></li>
-    <li class="tw"><span class="where tw">Twilio Console → Content Template Builder</span><h3>Create the call-permission template and get it approved</h3>Create a <code>twilio/call-to-action</code> template whose <b>only</b> action is <code>VOICE_CALL_REQUEST</code>. Put its <code>HX…</code> SID in <code>CALL_PERMISSION_CONTENT_SID</code>, then <b>submit it for WhatsApp approval</b> (UTILITY), either from the dashboard or with <code>POST /v1/Content/{HX}/ApprovalRequests/whatsapp</code>. Wait for <b>approved</b>.</li>
-    <li class="app"><span class="where app">Dashboard → Orders</span><h3>Add an order and get the buyer's permission</h3>Add an order with an extension, the seller's WhatsApp number and the buyer's WhatsApp number. Click <b>Request permission</b>; the buyer taps <b>Allow</b> in WhatsApp.</li>
-    <li class="meta"><span class="where meta">Seller's phone</span><h3>Make the test call</h3>From the seller's WhatsApp, call the business number and enter the extension followed by <code>#</code>. The buyer's WhatsApp rings from the business number. Watch the <b>Live demo</b> tab: calls on the left, raw webhooks on the right.</li>
-  </ol>
-  <p style="margin-top:8px">No phones handy? <code>npm run simulate -- connected</code> replays a full call against your local app (also <code>no-answer</code>, <code>declined</code>, <code>wrong-extension</code>, <code>seller-hangup</code>).</p>
+  <div class="kicker">1.4</div><h2 data-l="en">Call flow: who does what at each step</h2><h2 data-l="zh">通话流程：每一步由谁完成</h2>
+  <p class="sub" data-l="en">Every red step is done by Twilio, and every blue step by your webhook. Steps 11–13 are where your app tells Twilio whom to call.</p><p class="sub" data-l="zh">红色步骤由 Twilio 完成，蓝色步骤由你的 Webhook 完成。第 11–13 步是你的应用告诉 Twilio 呼叫谁。</p>
+  <figure class="figure">
+    <img data-l="en" src="images/flow.png" alt="Call flow swimlane">
+    <img data-l="zh" src="images/flow-zh.png" alt="通话流程泳道图">
+    <figcaption><span data-l="en">Prefer an API call over a TwiML reply? Set <code>ROUTING_MODE=external</code>: the seller waits on hold, and your backend calls <code>POST /api/calls/{{CallSid}}/connect</code> with the buyer.</span><span data-l="zh">更希望通过 API 而不是 TwiML 响应来指定买家？设置 <code>ROUTING_MODE=external</code>：卖家进入等待音乐，由你的后端调用 <code>POST /api/calls/{{CallSid}}/connect</code> 指定买家。</span></figcaption>
+  </figure>
 </div></section>
 
 <section id="webhooks"><div class="wrap">
-  <h2>Webhooks your app exposes</h2>
-  <p class="sub">You configure only the first two and <code>/messaging</code> in the Console. The rest are set automatically inside the TwiML the app returns.</p>
+  <div class="kicker">1.5</div><h2 data-l="en">Webhooks your app exposes</h2><h2 data-l="zh">你的应用提供的 Webhook</h2>
+  <p class="sub" data-l="en">Only three are entered in the Twilio Console (marked ★). The rest are set automatically inside the TwiML the app returns.</p><p class="sub" data-l="zh">只有三个需要在 Twilio 控制台中填写（标 ★），其余由应用返回的 TwiML 自动设置。</p>
   <table>
-    <tr><th>Endpoint</th><th>Called by Twilio when…</th><th>Your app replies with</th></tr>
-    <tr><td><code>/api/twilio/voice</code></td><td>The seller's WhatsApp call arrives</td><td><code>&lt;Gather&gt;</code> + your prompt</td></tr>
-    <tr><td><code>/api/twilio/extension</code></td><td>The seller has entered the extension</td><td><code>&lt;Dial callerId="whatsapp:+biz"&gt;&lt;WhatsApp&gt;+buyer&lt;/WhatsApp&gt;&lt;/Dial&gt;</code>, or a reprompt</td></tr>
-    <tr><td><code>/api/twilio/whisper</code></td><td>The buyer answers, before the bridge</td><td><code>&lt;Say&gt;</code> the order context (buyer only)</td></tr>
-    <tr><td><code>/api/twilio/call-status</code></td><td>Buyer leg ringing / answered / completed; seller call ended</td><td><code>204</code> (record progress)</td></tr>
-    <tr><td><code>/api/twilio/dial-complete</code></td><td>The buyer leg ends</td><td>The outcome (<code>DialCallStatus</code>, <code>DialBridged</code>) plus optional retry TwiML</td></tr>
-    <tr><td><code>/api/twilio/messaging</code></td><td>The buyer answers the permission request</td><td><code>&lt;Response/&gt;</code> (store granted / rejected)</td></tr>
+    <tr><th><span data-l="en">Endpoint</span><span data-l="zh">接口</span></th><th><span data-l="en">Twilio calls it when…</span><span data-l="zh">Twilio 调用的时机</span></th><th><span data-l="en">Your app replies with</span><span data-l="zh">你的应用返回</span></th></tr>
+    <tr><td><code>/api/twilio/voice</code> ★</td><td><span data-l="en">The seller's WhatsApp call arrives</span><span data-l="zh">卖家的 WhatsApp 来电到达</span></td><td><span data-l="en"><code>&lt;Gather&gt;</code> + your prompt</span><span data-l="zh"><code>&lt;Gather&gt;</code> + 你的提示音</span></td></tr>
+    <tr><td><code>/api/twilio/extension</code></td><td><span data-l="en">The seller has entered the extension</span><span data-l="zh">卖家已输入分机号</span></td><td><code>&lt;Dial&gt;&lt;WhatsApp&gt;+buyer&lt;/WhatsApp&gt;&lt;/Dial&gt;</code></td></tr>
+    <tr><td><code>/api/twilio/whisper</code></td><td><span data-l="en">The buyer answers, before the bridge</span><span data-l="zh">买家接听后、桥接前</span></td><td><span data-l="en"><code>&lt;Say&gt;</code> the order context (buyer only)</span><span data-l="zh"><code>&lt;Say&gt;</code> 播报订单信息（仅买家可听到）</span></td></tr>
+    <tr><td><code>/api/twilio/call-status</code> ★</td><td><span data-l="en">Buyer leg progress; seller call ended</span><span data-l="zh">买家通话段进度；卖家通话结束</span></td><td><span data-l="en"><code>204</code> (record progress)</span><span data-l="zh"><code>204</code>（记录进度）</span></td></tr>
+    <tr><td><code>/api/twilio/dial-complete</code></td><td><span data-l="en">The buyer leg ends</span><span data-l="zh">买家通话段结束</span></td><td><span data-l="en">Outcome (<code>DialCallStatus</code>, <code>DialBridged</code>) plus optional retry</span><span data-l="zh">结果（<code>DialCallStatus</code>、<code>DialBridged</code>）及可选的重拨</span></td></tr>
+    <tr><td><code>/api/twilio/messaging</code> ★</td><td><span data-l="en">The buyer answers the permission request</span><span data-l="zh">买家回复通话授权请求</span></td><td><span data-l="en"><code>&lt;Response/&gt;</code> (store granted / rejected)</span><span data-l="zh"><code>&lt;Response/&gt;</code>（保存已授权 / 已拒绝）</span></td></tr>
   </table>
 </div></section>
 
-<footer><div class="wrap">Sample code for demonstration. Docs: <a href="https://www.twilio.com/docs/voice/whatsapp-business-calling">WhatsApp Business Calling</a> · <a href="https://www.twilio.com/docs/voice/twiml/whatsapp">TwiML &lt;WhatsApp&gt;</a></div></footer>
+<!-- ============================ PART 2 ============================ -->
+<div id="part2" class="part-band p2"><div class="wrap">
+  <span class="pn"><span data-l="en">PART 2</span><span data-l="zh">第二部分</span></span>
+  <h2 data-l="en">Set up the working demo from the repo</h2><h2 data-l="zh">使用仓库搭建可运行的演示</h2>
+  <p data-l="en">Everything below uses the code in the GitHub repo. No coding is needed to run the demo: configure your accounts, set a few environment variables, and make a call.</p><p data-l="zh">以下所有步骤都基于 GitHub 仓库中的代码。运行演示无需编写代码：配置账号、设置少量环境变量，然后拨打电话即可。</p>
+  <a class="btn big light" href="https://github.com/leroychan/twilio-whatsapp-business-calling-bridge"><span data-l="en">Open the repo on GitHub →</span><span data-l="zh">在 GitHub 上打开仓库 →</span></a>
+</div></div>
+
+<section><div class="wrap">
+  <div class="kicker">2.1</div><h2 data-l="en">What's in the repo</h2><h2 data-l="zh">仓库内容</h2>
+  <table>
+    <tr><th><span data-l="en">Path</span><span data-l="zh">路径</span></th><th><span data-l="en">What it is</span><span data-l="zh">说明</span></th></tr>
+    <tr><td><code>src/app/api/twilio/*</code></td><td><span data-l="en">The Twilio webhooks (voice, extension, whisper, dial-complete, call-status, messaging…)</span><span data-l="zh">Twilio Webhook（voice、extension、whisper、dial-complete、call-status、messaging 等）</span></td></tr>
+    <tr><td><code>src/lib/routing.ts</code></td><td><span data-l="en"><b>Your business logic</b>: seller + extension → order → buyer. Replace with your own order lookup.</span><span data-l="zh"><b>你的业务逻辑</b>：卖家 + 分机号 → 订单 → 买家。替换为你自己的订单查询即可。</span></td></tr>
+    <tr><td><code>src/lib/flow.ts</code></td><td><span data-l="en">The TwiML for each step, including <code>&lt;Dial&gt;&lt;WhatsApp&gt;</code></span><span data-l="zh">每一步的 TwiML，包括 <code>&lt;Dial&gt;&lt;WhatsApp&gt;</code></span></td></tr>
+    <tr><td><code>src/app/dashboard.tsx</code></td><td><span data-l="en">Dashboard: Live demo (calls + raw webhooks), Get started, Setup, Orders. English / 中文.</span><span data-l="zh">控制台：实时演示（通话 + 原始 Webhook）、快速开始、配置、订单，支持中 / 英文</span></td></tr>
+    <tr><td><code>scripts/simulate.mjs</code></td><td><span data-l="en">Replays a full call's webhooks locally: no phones needed</span><span data-l="zh">在本地回放一通完整通话的 Webhook，无需手机</span></td></tr>
+    <tr><td><code>.env.example</code></td><td><span data-l="en">Every setting, documented</span><span data-l="zh">所有配置项及说明</span></td></tr>
+  </table>
+</div></section>
+
+<section id="requirements"><div class="wrap">
+  <div class="kicker">2.2</div><h2 data-l="en">What you need before you start</h2><h2 data-l="zh">开始前需要准备</h2>
+  <p class="sub" data-l="en">Most of these are account-level prerequisites from Meta and Twilio. Sort them out first, because some take time.</p><p class="sub" data-l="zh">大部分是 Meta 和 Twilio 的账号级前置条件，其中一些需要时间，请优先处理。</p>
+  <div class="grid2">
+    <div class="card req"><div class="ic">1</div><div><h3 data-l="en">Twilio account + WhatsApp sender</h3><h3 data-l="zh">Twilio 账号 + WhatsApp 发送方</h3><p data-l="en">A WhatsApp Business sender registered on Twilio (WhatsApp messaging must already work).</p><p data-l="zh">在 Twilio 上注册的 WhatsApp Business 发送方（WhatsApp 消息需已可用）。</p></div></div>
+    <div class="card req"><div class="ic">2</div><div><h3 data-l="en">Meta Business verification</h3><h3 data-l="zh">Meta 企业认证</h3><p data-l="en">The WhatsApp Business Account must be <b>business-verified</b>, with a messaging limit of <b>at least 2,000 business-initiated conversations / 24 h</b>. Without it, Twilio won't save the sender's voice configuration.</p><p data-l="zh">WhatsApp Business 账号需<b>完成企业认证</b>，且消息额度<b>≥ 每 24 小时 2,000 次企业发起会话</b>，否则无法保存发送方的语音配置。</p></div></div>
+    <div class="card req"><div class="ic">3</div><div><h3 data-l="en">A supported country for the business number</h3><h3 data-l="zh">企业号码所在国家需受支持</h3><p data-l="en">Business-initiated (outbound) calls are <b>not available</b> for business numbers in the US, Canada, Egypt, Nigeria, Türkiye or Vietnam. Buyers can be in any WhatsApp Cloud API country.</p><p data-l="zh">美国、加拿大、埃及、尼日利亚、土耳其、越南的企业号码<b>不支持</b>企业发起的呼叫；买家可位于任何支持 WhatsApp Cloud API 的国家。</p></div></div>
+    <div class="card req"><div class="ic">4</div><div><h3 data-l="en">An approved call-permission template</h3><h3 data-l="zh">已批准的通话授权模板</h3><p data-l="en">A <code>twilio/call-to-action</code> Content template whose only button is <code>VOICE_CALL_REQUEST</code>, <b>approved by WhatsApp</b> (category UTILITY).</p><p data-l="zh">一个 <code>twilio/call-to-action</code> 内容模板，唯一按钮为 <code>VOICE_CALL_REQUEST</code>，并<b>经 WhatsApp 审核批准</b>（类别 UTILITY）。</p></div></div>
+    <div class="card req"><div class="ic">5</div><div><h3 data-l="en">Node.js 20+ and a public HTTPS URL</h3><h3 data-l="zh">Node.js 20+ 与公网 HTTPS 地址</h3><p data-l="en">Run the app locally, exposed with <code>ngrok http 3000</code>, or deploy it anywhere that runs Next.js.</p><p data-l="zh">在本地运行并通过 <code>ngrok http 3000</code> 暴露，或部署到任何支持 Next.js 的平台。</p></div></div>
+    <div class="card req"><div class="ic">6</div><div><h3 data-l="en">Two WhatsApp phones for testing</h3><h3 data-l="zh">两部用于测试的 WhatsApp 手机</h3><p data-l="en">One seller and one buyer. Calls are <b>WhatsApp ↔ WhatsApp only</b>; they can't be bridged to regular phone numbers.</p><p data-l="zh">一部作为卖家、一部作为买家。通话<b>仅支持 WhatsApp ↔ WhatsApp</b>，无法桥接到普通电话号码。</p></div></div>
+  </div>
+  <p class="warn" data-l="en"><b>Meta call-permission limits:</b> at most 1 permission request per buyer per 24 h and 2 per 7 days. Temporary permission lasts 7 days and allows up to 5 calls per 24 h. 4 consecutive missed calls revoke it.</p><p class="warn" data-l="zh"><b>Meta 通话授权限制：</b>每位买家每 24 小时最多 1 次、每 7 天最多 2 次授权请求；临时授权有效期 7 天，每 24 小时最多 5 次通话；连续 4 次未接将自动撤销授权。</p>
+</div></section>
+
+<section id="setup"><div class="wrap">
+  <div class="kicker">2.3</div><h2 data-l="en">Setup steps</h2><h2 data-l="zh">搭建步骤</h2>
+  <p class="sub" data-l="en">The app's <b>Get started</b> and <b>Setup</b> tabs walk you through the same steps. Each one turns green when it's done, and the Setup tab checks your Twilio configuration (read-only) and shows the exact URL to paste into each field.</p><p class="sub" data-l="zh">应用中的<b>快速开始</b>和<b>配置</b>标签页会引导你完成相同的步骤，每完成一步会变为绿色；配置页还会只读检查你的 Twilio 配置，并显示每个字段应填写的准确 URL。</p>
+  <ol class="steps">
+    <li class="meta"><span class="where meta"><span data-l="en">Meta Business Manager</span><span data-l="zh">Meta Business Manager</span></span><h3 data-l="en">Verify the business and enable calling</h3><h3 data-l="zh">完成企业认证并开通通话</h3><p data-l="en">Complete Business Verification and reach the 2,000/day messaging limit. Use a sender in a country where business-initiated calling is supported.</p><p data-l="zh">完成企业认证并达到每日 2,000 的消息额度；使用支持企业发起通话的国家的号码。</p></li>
+    <li class="app"><span class="where app"><span data-l="en">Your machine</span><span data-l="zh">你的电脑</span></span><h3 data-l="en">Clone and run the working copy</h3><h3 data-l="zh">克隆并运行可用副本</h3><pre><code>git clone https://github.com/leroychan/twilio-whatsapp-business-calling-bridge.git
+cd twilio-whatsapp-business-calling-bridge
+npm install
+cp .env.example .env.local
+npm run dev        # → http://localhost:3000</code></pre><p data-l="en">Edit <code>.env.local</code>: set <code>TWILIO_ACCOUNT_SID</code>, <code>TWILIO_AUTH_TOKEN</code> and <code>WHATSAPP_BUSINESS_NUMBER</code>. Run <code>ngrok http 3000</code> and set <code>PUBLIC_BASE_URL</code> to its https URL. Open <code>http://localhost:3000</code>.</p><p data-l="zh">编辑 <code>.env.local</code>：设置 <code>TWILIO_ACCOUNT_SID</code>、<code>TWILIO_AUTH_TOKEN</code> 和 <code>WHATSAPP_BUSINESS_NUMBER</code>。运行 <code>ngrok http 3000</code>，并将 <code>PUBLIC_BASE_URL</code> 设为其 https 地址。打开 <code>http://localhost:3000</code>。</p></li>
+    <li class="tw"><span class="where tw"><span data-l="en">Twilio Console → Voice → TwiML Apps</span><span data-l="zh">Twilio 控制台 → Voice → TwiML Apps</span></span><h3 data-l="en">Create a TwiML App for this demo</h3><h3 data-l="zh">为本演示创建一个 TwiML 应用</h3><p data-l="en">A WhatsApp sender can't take a webhook URL directly; it's connected to a TwiML App, which holds the voice webhooks. Create a new, dedicated app:</p><p data-l="zh">WhatsApp 发送方不能直接填写 Webhook URL，而是关联一个保存语音 Webhook 的 TwiML 应用。请新建一个专用应用：</p><table><tr><th><span data-l="en">Field</span><span data-l="zh">字段</span></th><th><span data-l="en">Value</span><span data-l="zh">填写内容</span></th></tr><tr><td>Voice <b>Request URL</b> (POST)</td><td><code>{PUBLIC_BASE_URL}/api/twilio/voice</code></td></tr><tr><td>Voice <b>Status Callback URL</b> (POST)</td><td><code>{PUBLIC_BASE_URL}/api/twilio/call-status?leg=seller</code></td></tr></table></li>
+    <li class="tw"><span class="where tw"><span data-l="en">Twilio Console → Messaging → Senders → WhatsApp senders</span><span data-l="zh">Twilio 控制台 → Messaging → Senders → WhatsApp senders</span></span><h3 data-l="en">Connect your WhatsApp sender</h3><h3 data-l="zh">关联你的 WhatsApp 发送方</h3><table><tr><th><span data-l="en">Field</span><span data-l="zh">字段</span></th><th><span data-l="en">Value</span><span data-l="zh">填写内容</span></th></tr><tr><td>Voice Endpoint Configuration → <b>Connect to a TwiML Application</b></td><td><span data-l="en">The app from step 3</span><span data-l="zh">第 3 步创建的应用</span></td></tr><tr><td><b>Webhook URL for incoming messages</b> (POST)</td><td><code>{PUBLIC_BASE_URL}/api/twilio/messaging</code></td></tr></table><p class="warn" data-l="en"><b>Using a Messaging Service?</b> If the sender belongs to one (e.g. “Default Conversations Service”) that handles inbound messages itself, Twilio <b>ignores the sender's webhook</b>, and the buyer's Allow reply never reaches your app. In <i>Messaging → Services → that service → Integration</i>, choose <b>Send a webhook</b> with the URL above, or tick <b>Defer to sender's webhook</b>.</p><p class="warn" data-l="zh"><b>使用了消息服务（Messaging Service）？</b>如果发送方属于某个自行处理入站消息的服务（如 “Default Conversations Service”），Twilio 会<b>忽略发送方的 Webhook</b>，买家的“允许”回复将无法到达你的应用。请在 <i>Messaging → Services → 该服务 → Integration</i> 中选择 <b>Send a webhook</b> 并填写上方 URL，或勾选 <b>Defer to sender's webhook</b>。</p></li>
+    <li class="tw"><span class="where tw"><span data-l="en">Twilio Console → Content Template Builder</span><span data-l="zh">Twilio 控制台 → Content Template Builder</span></span><h3 data-l="en">Create the call-permission template and get it approved</h3><h3 data-l="zh">创建通话授权模板并通过审核</h3><p data-l="en">Create a <code>twilio/call-to-action</code> template whose <b>only</b> action is <code>VOICE_CALL_REQUEST</code>. Put its <code>HX…</code> SID in <code>CALL_PERMISSION_CONTENT_SID</code>, then <b>submit it for WhatsApp approval</b> (UTILITY), from the app's Setup tab or with <code>POST /v1/Content/{{HX}}/ApprovalRequests/whatsapp</code>. Wait for <b>approved</b>.</p><p data-l="zh">创建一个 <code>twilio/call-to-action</code> 模板，其<b>唯一</b>操作为 <code>VOICE_CALL_REQUEST</code>。将其 <code>HX…</code> SID 填入 <code>CALL_PERMISSION_CONTENT_SID</code>，然后<b>提交 WhatsApp 审核</b>（UTILITY），可在应用的“配置”页或通过 <code>POST /v1/Content/{{HX}}/ApprovalRequests/whatsapp</code> 提交。等待状态变为<b>已批准</b>。</p></li>
+    <li class="app"><span class="where app"><span data-l="en">App → Orders tab</span><span data-l="zh">应用 → 订单标签页</span></span><h3 data-l="en">Add an order and get the buyer's permission</h3><h3 data-l="zh">添加订单并获取买家授权</h3><p data-l="en">Add an order with an extension, the seller's WhatsApp number and the buyer's WhatsApp number. Click <b>Request permission</b>; the buyer taps <b>Allow</b> in WhatsApp.</p><p data-l="zh">添加订单：分机号、卖家的 WhatsApp 号码和买家的 WhatsApp 号码。点击<b>请求授权</b>，买家在 WhatsApp 中点击<b>允许</b>。</p></li>
+    <li class="meta"><span class="where meta"><span data-l="en">Seller's phone</span><span data-l="zh">卖家手机</span></span><h3 data-l="en">Make the test call</h3><h3 data-l="zh">拨打测试电话</h3><p data-l="en">From the seller's WhatsApp, call the business number and enter the extension followed by <code>#</code>. The buyer's WhatsApp rings from the business number. Watch the app's <b>Live demo</b> tab: calls on the left, raw webhooks on the right.</p><p data-l="zh">用卖家的 WhatsApp 拨打企业号码，输入分机号并按 <code>#</code>。买家的 WhatsApp 会收到来自企业号码的来电。在应用的<b>实时演示</b>标签页中观察：左侧为通话记录，右侧为原始 Webhook。</p></li>
+  </ol>
+</div></section>
+
+<section><div class="wrap">
+  <div class="kicker">2.4</div><h2 data-l="en">Try it without phones</h2><h2 data-l="zh">无需手机即可体验</h2>
+  <p class="sub" data-l="en">The simulator replays the exact webhooks Twilio sends for a call, signed with your auth token, against your local app. Each run shows up as <b>Simulated</b> in the dashboard.</p><p class="sub" data-l="zh">模拟器会用你的 Auth Token 签名，向本地应用回放 Twilio 为一通电话发送的真实 Webhook。每次运行在控制台中都会标记为<b>模拟</b>。</p>
+  <pre><code>npm run simulate -- connected        # also: no-answer | declined | wrong-extension | seller-hangup</code></pre>
+</div></section>
+
+<section><div class="wrap">
+  <div class="kicker">2.5</div><h2 data-l="en">Troubleshooting</h2><h2 data-l="zh">故障排查</h2>
+  <div class="grid2">
+    <div class="card"><h3 data-l="en">The buyer tapped Allow, but the order stays “pending”</h3><h3 data-l="zh">买家点击了“允许”，但订单仍为“待确认”</h3><p data-l="en">The reply went to a Messaging Service integration instead of your app. See the warning in step 4. The app's Setup tab flags this as <i>Points elsewhere</i>.</p><p data-l="zh">回复被发送到了消息服务的集成，而不是你的应用。请参阅第 4 步中的提示；应用的“配置”页会将其标记为“指向其他地址”。</p></div>
+    <div class="card"><h3 data-l="en">A second permission request is “undelivered” (63005)</h3><h3 data-l="zh">第二次授权请求显示 “undelivered”（63005）</h3><p data-l="en">WhatsApp allows 1 request per buyer per 24 h. The app blocks repeat requests within 24 h.</p><p data-l="zh">WhatsApp 每 24 小时只允许向每位买家发送 1 次请求，应用会阻止 24 小时内的重复请求。</p></div>
+    <div class="card"><h3 data-l="en">Calls reach a different app or a TwiML Bin</h3><h3 data-l="zh">来电进入了其他应用或 TwiML Bin</h3><p data-l="en">The sender is connected to another TwiML App. Create a dedicated one (step 3) and connect it (step 4).</p><p data-l="zh">发送方关联的是其他 TwiML 应用。请新建一个专用应用（第 3 步）并完成关联（第 4 步）。</p></div>
+    <div class="card"><h3 data-l="en">Webhooks fail with 403</h3><h3 data-l="zh">Webhook 返回 403</h3><p data-l="en">Signature validation failed: <code>PUBLIC_BASE_URL</code> must exactly match the URL Twilio calls, for example the current ngrok URL.</p><p data-l="zh">签名校验失败：<code>PUBLIC_BASE_URL</code> 必须与 Twilio 调用的地址（例如当前的 ngrok 地址）完全一致。</p></div>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <span data-l="en">Sample code for demonstration · <a href="https://github.com/leroychan/twilio-whatsapp-business-calling-bridge">GitHub repo</a> · Docs: <a href="https://www.twilio.com/docs/voice/whatsapp-business-calling">WhatsApp Business Calling</a> · <a href="https://www.twilio.com/docs/voice/twiml/whatsapp">TwiML &lt;WhatsApp&gt;</a></span><span data-l="zh">演示用示例代码 · <a href="https://github.com/leroychan/twilio-whatsapp-business-calling-bridge">GitHub 仓库</a> · 文档：<a href="https://www.twilio.com/docs/voice/whatsapp-business-calling">WhatsApp Business 通话</a> · <a href="https://www.twilio.com/docs/voice/twiml/whatsapp">TwiML &lt;WhatsApp&gt;</a></span>
+</div></footer>
+
+<script>
+  document.querySelectorAll(".lang button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var l = b.getAttribute("data-set");
+      document.documentElement.setAttribute("data-lang", l);
+      document.documentElement.lang = l === "zh" ? "zh-CN" : "en";
+      localStorage.setItem("wa-guide.lang", l);
+      var u = new URL(location.href);
+      if (l === "en") u.searchParams.delete("lang"); else u.searchParams.set("lang", l);
+      history.replaceState(null, "", u);
+    });
+  });
+</script>
 </body>
 </html>

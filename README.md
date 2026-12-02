@@ -1,6 +1,8 @@
 # WhatsApp Business Calling: seller → buyer bridge (Twilio + Next.js)
 
-**📖 Guide (requirements, setup, diagrams): https://leroychan.github.io/twilio-whatsapp-business-calling-bridge/**
+**📖 Guide: https://leroychan.github.io/twilio-whatsapp-business-calling-bridge/** (English / [简体中文](https://leroychan.github.io/twilio-whatsapp-business-calling-bridge/?lang=zh))
+
+This repo is a **complete, working demo**. The guide's Part 1 explains the solution, and Part 2 walks you through setting up and running this code.
 
 This is an end-to-end sample of a marketplace masked-calling use case. A **seller calls the platform's WhatsApp Business number** and enters an order extension. Your backend resolves the order, and Twilio **calls the buyer on WhatsApp from the same business number** and bridges the two calls. Every outcome is reported back so it can be recorded against the order.
 
